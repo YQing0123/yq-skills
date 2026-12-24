@@ -1,4 +1,5 @@
 import path from 'node:path';
+import fs from 'node:fs';
 import { PACKAGE_ROOT, PACKAGE_NAME, readPackage, readRegistry, readSkillVersion, bundledSkills } from './registry.js';
 import { compareVersions } from './versions.js';
 import { fetchLatest, latestFromBundle } from './remote.js';
@@ -28,7 +29,7 @@ check 选项：
 
 update 选项：
   --target <name|目录>      要安装到的位置（dsh / codex / claude，或外层技能目录）
-                            省略时自动更新已检测到的安装；首次安装必须指定
+                            省略时只更新已装好的技能，不补装缺失项；首次安装必须指定
   --force                   覆盖前先备份旧目录；用于首次接管旧安装或确认覆盖本机手改
   --from <包目录>           用本地包目录作更新源（开发/离线测试用，不联网）
   --json                    输出机器可读 JSON
@@ -265,9 +266,11 @@ async function commandUpdate(namesArg, flags) {
     }
 
     let targets;
+    let autoDetected = false;
     if (flags.targets.length) targets = targetsFromTokens(flags.targets);
     else {
       targets = autoDetectTargets(names);
+      autoDetected = true;
       if (targets.length === 0) {
         throw new CliError('没有检测到已安装的 YQ 技能。首次安装请指定 --target dsh / codex / claude，或目标技能目录路径（--target <目录>）。');
       }
@@ -276,6 +279,8 @@ async function commandUpdate(namesArg, flags) {
     const results = [];
     for (const target of targets) {
       for (const name of names) {
+        // Without --target, updating must never add a skill that was not installed there.
+        if (autoDetected && !fs.existsSync(path.join(target.root, name, 'SKILL.md'))) continue;
         const version = remote.skills[name];
         try {
           const result = installFromDirectory({

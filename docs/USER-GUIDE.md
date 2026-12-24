@@ -36,7 +36,7 @@ npx -y yq-skills@latest update yq-ppt-pro --target dsh
 | Claude Code | `~/.claude/skills/` | `claude` |
 | 任意技能根目录 | 例如 `~/my-skills/` | `~/my-skills`（或绝对路径） |
 
-`--target` 指的是“放 skill 的根目录”，CLI 会在其下创建 `yq-prd-pro/`、`yq-ppt-pro/`。首次安装必须指定目标；`update` 不带 `--target` 时，会自动更新三处已发现的安装（没有就报错，不会猜一个位置去写）。
+`--target` 指的是“放 skill 的根目录”，CLI 会在其下创建 `yq-prd-pro/`、`yq-ppt-pro/`。首次安装必须指定目标；`update` 不带 `--target` 时，会自动查找 dsh / codex / claude 三处，**只更新每个位置里已经装好的技能，不会把未安装的技能补装进去**（一个都没装就报错，不会猜位置去写）。
 
 DSH 里安装后，当前正在开的会话可能仍显示旧描述或旧文件：**开一个新会话**，或重启客户端让它重新扫描技能目录。技能文件本身已更新，不需要卸载重装。
 

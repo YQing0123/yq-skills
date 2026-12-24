@@ -8,8 +8,12 @@ import { PACKAGE_ROOT, readRegistry } from '../src/registry.js';
 
 const BIN = path.join(PACKAGE_ROOT, 'bin', 'yq-skills.js');
 
-function run(args) {
-  return spawnSync(process.execPath, [BIN, ...args], { cwd: PACKAGE_ROOT, encoding: 'utf8' });
+function run(args, env) {
+  return spawnSync(process.execPath, [BIN, ...args], {
+    cwd: PACKAGE_ROOT,
+    encoding: 'utf8',
+    env: env ? { ...process.env, ...env } : process.env,
+  });
 }
 
 test('list and --version run without network or dependencies', () => {
@@ -58,5 +62,35 @@ test('update --from ... --target <dir> installs, then check --offline --json see
     assert.ok(againPayload.results[0].installedVersion === againPayload.results[0].version);
   } finally {
     fs.rmSync(target, { recursive: true, force: true });
+  }
+});
+
+test('update without --target updates existing installs and does not add missing skills', () => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'yq-skills-home-'));
+  try {
+    const env = { HOME: home };
+    const dsh = path.join(home, '.dsh', 'skills');
+    const codex = path.join(home, '.codex', 'skills');
+
+    // The real-world setup: PPT lives in DSH, PRD lives in Codex.
+    let r = run(['update', 'yq-ppt-pro', '--from', PACKAGE_ROOT, '--target', dsh, '--json'], env);
+    assert.equal(r.status, 0, r.stderr);
+    r = run(['update', 'yq-prd-pro', '--from', PACKAGE_ROOT, '--target', codex, '--json'], env);
+    assert.equal(r.status, 0, r.stderr);
+
+    const auto = run(['update', '--from', PACKAGE_ROOT, '--json'], env);
+    assert.equal(auto.status, 0, auto.stderr);
+    const payload = JSON.parse(auto.stdout);
+    assert.equal(payload.summary.failed, 0);
+    assert.deepEqual(
+      payload.results.map((item) => `${item.skill}@${item.target}`).sort(),
+      ['yq-ppt-pro@dsh', 'yq-prd-pro@codex'],
+    );
+    assert.ok(fs.existsSync(path.join(dsh, 'yq-ppt-pro', 'SKILL.md')));
+    assert.ok(fs.existsSync(path.join(codex, 'yq-prd-pro', 'SKILL.md')));
+    assert.ok(!fs.existsSync(path.join(dsh, 'yq-prd-pro')));
+    assert.ok(!fs.existsSync(path.join(codex, 'yq-ppt-pro')));
+  } finally {
+    fs.rmSync(home, { recursive: true, force: true });
   }
 });

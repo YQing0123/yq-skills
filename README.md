@@ -38,7 +38,7 @@ npx -y yq-skills@latest update
 ```
 
 - 只更新一个：`npx -y yq-skills@latest update yq-ppt-pro`
-- 指定安装位置：`update yq-prd-pro --target codex`，可选 `dsh`、`codex`、`claude` 或一个目录路径；不加 `--target` 时会自动查找本机已有的 yq 技能位置。
+- 指定安装位置：`update yq-prd-pro --target codex`，可选 `dsh`、`codex`、`claude` 或一个目录路径；不加 `--target` 时会自动查找本机已有的 yq 技能位置，**只更新已装好的技能，不会把未安装的技能补装进去**。
 - 第一次接管以前手工安装 / 旧插件的目录，加 `--force`。CLI 不会直接覆盖：旧目录先改名备份到同级的 `.yq-skills-backups/`，再放入新版本。
 
 ### 3. 技能装在哪里
@@ -49,7 +49,7 @@ npx -y yq-skills@latest update
 | Codex | `~/.codex/skills/<skill-name>/` |
 | Claude Code | `~/.claude/skills/<skill-name>/` |
 
-本机当前状态：`~/.codex/skills/yq-prd-pro` 与 `~/.dsh/skills/yq-ppt-pro` 是指向旧插件缓存的符号链接，属于“手工安装”。用 `update --force` 一次后，会变成受 CLI 管理的目录，此后就直接支持更新检测。
+本机已用 `update --force` 接管原先指向旧插件缓存的两个技能符号链接。因为本机的 `~/.dsh/skills` 本身是指向 `~/.codex/skills` 的符号链接，所以现在两个技能都是 `~/.codex/skills/` 下受 CLI 管理的真实目录（从 `~/.dsh/skills/` 同样可见），旧链接已备份到 `~/.codex/skills/.yq-skills-backups/`。
 
 ### 4. 怎样确认装好了
 
