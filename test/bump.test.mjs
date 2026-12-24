@@ -37,6 +37,10 @@ test('bump honors package bump kind and skill bumps still advance the package pa
     assert.equal(registry.version, pkg.version);
     assert.equal(registry.skills['yq-ppt-pro'].version, beforePpt);
     assert.equal(pkg.yqSkills['yq-ppt-pro'], beforePpt);
+    assert.match(
+      fs.readFileSync(path.join(root, 'README.md'), 'utf8'),
+      new RegExp(`当前包版本：\\*\\*${pkg.version.replaceAll('.', '\\.')}\\*\\*`),
+    );
     assert.match(fs.readFileSync(path.join(root, 'CHANGELOG.md'), 'utf8'), new RegExp(`## \\[${pkg.version}\\]`));
 
     result = spawnSync(process.execPath, ['scripts/bump.mjs', 'yq-ppt-pro', 'patch'], {

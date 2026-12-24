@@ -117,6 +117,13 @@ registry.version = pkg.version;
 fs.writeFileSync(pkgPath, JSON.stringify(pkg, null, 2) + '\n');
 fs.writeFileSync(registryPath, JSON.stringify(registry, null, 2) + '\n');
 
+const rootReadmePath = path.join(ROOT, 'README.md');
+if (fs.existsSync(rootReadmePath)) {
+  let readme = fs.readFileSync(rootReadmePath, 'utf8');
+  readme = readme.replace(/当前包版本：\*\*\d+\.\d+\.\d+\*\*/, `当前包版本：**${pkg.version}**`);
+  fs.writeFileSync(rootReadmePath, readme);
+}
+
 const changelogPath = path.join(ROOT, 'CHANGELOG.md');
 let changelog = fs.existsSync(changelogPath) ? fs.readFileSync(changelogPath, 'utf8') : '# 更新日志\n\n';
 const changeLines = changes.length
