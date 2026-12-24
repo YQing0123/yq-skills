@@ -1,0 +1,46 @@
+{
+  "version": "1.0.0",
+  "project": "example",
+  "canvas": { "width_in": 13.333, "height_in": 7.5, "aspect": "16:9" },
+  "tokens": {
+    "BG": "F7FBFF",
+    "WHITE": "FFFFFF",
+    "ICE": "EAF4FF",
+    "ICE2": "D4EAFF",
+    "BRAND": "1F6FEB",
+    "MIDBLUE": "2F80ED",
+    "SKY": "58AEF8",
+    "HEADBLUE": "17509A",
+    "DEEP": "0B2E59",
+    "BODY": "1D2C42",
+    "MUTED": "5C7188",
+    "LINE": "D3E5F6",
+    "GREEN": "1FA971",
+    "GREEN_D": "15805B",
+    "GREEN_BG": "E7F7F0",
+    "ORANGE": "D97A0B",
+    "ORANGE_D": "B86500",
+    "ORANGE_BG": "FFF2E2",
+    "SOFT": "F2F8FF"
+  },
+  "fonts": {
+    "primary": "Microsoft YaHei",
+    "fallback_latin": "Arial"
+  },
+  "assets": [
+    {
+      "id": "IMG-01",
+      "file": "bg_cover.png",
+      "type": "background",
+      "use": "cover",
+      "pages": ["P01"],
+      "width_px": 1536,
+      "height_px": 864,
+      "safe_area": "left 55%, top 15%–bottom 25%",
+      "contains_text": false,
+      "source": "generated",
+      "prompt": "16:9 浅蓝白企业年度总结封面背景；右侧45%四根半透明浅蓝水晶立体柱（由左到右渐高，第四根略低）+柔和光轨/同心弧线/淡蓝散点；左侧55%干净留白；底部柔和波浪反射；无文字/logo/人物/水印。",
+      "allowed_operations": ["background_image_only", "downscale", "crop_16:9"]
+    }
+  ]
+}

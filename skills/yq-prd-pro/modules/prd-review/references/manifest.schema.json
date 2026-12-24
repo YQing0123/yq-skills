@@ -1,0 +1,85 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.local/yq-prd-pro/document-bundle-1.0.schema.json",
+  "title": "YQ Prd Pro Renderer-Neutral Document Bundle",
+  "type": "object",
+  "required": ["schemaVersion", "bundle", "defaultDocumentId", "sources", "directory", "documents"],
+  "properties": {
+    "schemaVersion": {"const": "1.0"},
+    "bundle": {
+      "type": "object",
+      "required": ["id", "title", "language", "version"],
+      "properties": {
+        "id": {"type": "string", "minLength": 1},
+        "title": {"type": "string", "minLength": 1},
+        "summary": {"type": "string"},
+        "language": {"type": "string"},
+        "version": {"type": "string"},
+        "generatedAt": {"type": "string", "format": "date"}
+      },
+      "additionalProperties": true
+    },
+    "defaultDocumentId": {"type": "string", "minLength": 1},
+    "sources": {"type": "array", "items": {"$ref": "#/$defs/source"}},
+    "directory": {"type": "array", "items": {"$ref": "#/$defs/node"}},
+    "documents": {"type": "array", "items": {"$ref": "#/$defs/document"}}
+  },
+  "$defs": {
+    "source": {
+      "type": "object",
+      "required": ["id", "kind", "title"],
+      "properties": {
+        "id": {"type": "string"},
+        "kind": {"type": "string"},
+        "title": {"type": "string"},
+        "url": {"type": "string", "format": "uri"},
+        "path": {"type": "string"},
+        "accessedAt": {"type": "string", "format": "date"},
+        "pageUpdatedAt": {"type": "string"},
+        "description": {"type": "string"},
+        "scopeNote": {"type": "string"}
+      },
+      "additionalProperties": true
+    },
+    "node": {
+      "type": "object",
+      "required": ["id", "kind", "title", "order"],
+      "properties": {
+        "id": {"type": "string"},
+        "kind": {"enum": ["group", "document"]},
+        "title": {"type": "string"},
+        "order": {"type": "integer", "minimum": 0},
+        "summary": {"type": "string"},
+        "children": {"type": "array", "items": {"$ref": "#/$defs/node"}},
+        "documentId": {"type": "string"}
+      },
+      "allOf": [
+        {"if": {"properties": {"kind": {"const": "group"}}}, "then": {"required": ["children"]}},
+        {"if": {"properties": {"kind": {"const": "document"}}}, "then": {"required": ["documentId"]}}
+      ],
+      "additionalProperties": true
+    },
+    "document": {
+      "type": "object",
+      "required": ["id", "title", "path", "format", "summary"],
+      "properties": {
+        "id": {"type": "string"},
+        "title": {"type": "string"},
+        "path": {"type": "string"},
+        "format": {"enum": ["markdown", "json-blocks"]},
+        "summary": {"type": "string"},
+        "tags": {"type": "array", "items": {"type": "string"}},
+        "sourceIds": {"type": "array", "items": {"type": "string"}},
+        "relatedDocumentIds": {"type": "array", "items": {"type": "string"}},
+        "sectionAnchors": {"type": "array", "items": {"$ref": "#/$defs/anchor"}}
+      },
+      "additionalProperties": true
+    },
+    "anchor": {
+      "type": "object",
+      "required": ["id", "heading"],
+      "properties": {"id": {"type": "string"}, "heading": {"type": "string"}, "level": {"type": "integer", "minimum": 1, "maximum": 6}},
+      "additionalProperties": true
+    }
+  }
+}

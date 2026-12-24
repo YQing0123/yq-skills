@@ -1,0 +1,6 @@
+interface:
+  display_name: "YQ Prd Pro"
+  short_description: "PRD reviews and local website HTML archives"
+  default_prompt: "Use $yq-prd-pro to review a PRD or capture a logged-in website's safe UI states as sanitized static HTML saved locally."
+policy:
+  allow_implicit_invocation: true
