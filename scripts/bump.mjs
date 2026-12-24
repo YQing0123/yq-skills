@@ -112,7 +112,7 @@ for (const name of names) {
 }
 
 const oldPackageVersion = pkg.version;
-pkg.version = bumpPatch(oldPackageVersion);
+pkg.version = target === 'package' ? bumpVersion(oldPackageVersion, kind) : bumpPatch(oldPackageVersion);
 registry.version = pkg.version;
 fs.writeFileSync(pkgPath, JSON.stringify(pkg, null, 2) + '\n');
 fs.writeFileSync(registryPath, JSON.stringify(registry, null, 2) + '\n');
@@ -146,4 +146,5 @@ console.log('  npm test');
 console.log(`  git add -A && git commit -m "release: ${commitLabel}"`);
 console.log(`  git tag v${pkg.version}`);
 console.log('  git push && git push --tags');
-console.log('  npm publish    # 若已配置 GitHub Actions NPM_TOKEN，则推 tag 会自动发布');
+console.log('  npm publish --access public --registry=https://registry.npmjs.org   # 当前手动发布方式');
+console.log('  # 若已启用 GitHub Actions 自动发布，则推 tag 后等 Actions 完成，不要重复 npm publish');
