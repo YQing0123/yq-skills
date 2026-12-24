@@ -7,7 +7,7 @@
 - 首次发布 npm 包 `yq-skills`，内置 `yq-prd-pro` 1.0.5 与 `yq-ppt-pro` 1.3.1。
 - 提供零依赖 CLI：`list` / `check` / `update`，在线读取 npm `latest` 元数据、离线对照内置 `registry.json`，校验 tarball 完整性后再安装。
 - 安装守护：状态文件记录每个文件的 SHA-256，检测手改并保护，覆盖前自动备份到 `.yq-skills-backups/`。
-- 配套 GitHub 仓库、使用者手册、维护手册、开发史复盘、`npm run bump` 版本同步脚本与 GitHub Actions 发布工作流。
+- 配套 GitHub 仓库、使用者手册、维护手册、开发史复盘、`npm run bump` 版本同步脚本与 GitHub Actions 发布工作流模板（`docs/actions-publish.yml`，当前未启用，手动 `npm publish` 发布）。
 
 ## skill：yq-prd-pro
 

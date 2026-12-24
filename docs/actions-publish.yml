@@ -1,0 +1,47 @@
+name: Publish to npm
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  publish:
+    if: github.repository == 'YQing0123/yq-skills'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          registry-url: 'https://registry.npmjs.org'
+
+      - name: Install (uses package-lock.json)
+        run: npm ci
+
+      - name: Run tests
+        run: npm test
+
+      - name: Check that the git tag matches package.json
+        run: |
+          node -e "
+          const fs = require('node:fs');
+          const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
+          const tag = process.env.GITHUB_REF_NAME.replace(/^v/, '');
+          if (tag !== pkg.version) {
+            console.error('Tag ' + process.env.GITHUB_REF_NAME + ' does not match package.json ' + pkg.version);
+            console.error('Run npm run bump first, then tag the new package version.');
+            process.exit(1);
+          }
+          console.log('Tag matches package version ' + pkg.version);
+          "
+
+      - name: Publish with provenance
+        run: npm publish --access public --provenance
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

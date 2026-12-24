@@ -18,8 +18,9 @@
 | 项目 | 状态（2026-12-24） |
 | --- | --- |
 | 公开仓库 `YQing0123/yq-skills` | ✅ 已创建 |
-| 分支 `main`、首次提交与远端推送 | 待推送（见文末清单） |
-| Actions 发布工作流 | ✅ 已写入 `.github/workflows/publish.yml`，推 tag `v*` 时运行 |
+| 分支 `main`、首次提交与远端推送 | ✅ 已推送（`git log -1` 查看当前提交） |
+| npm 包 `yq-skills` | ✅ 已发布 `1.0.0`（账号 `yqing0123`，`latest` = 1.0.0） |
+| Actions 发布工作流 | ⏸ 暂未启用（当前 GitHub 凭据无 `workflow` 权限）；模板在 `docs/actions-publish.yml`，目前用本机 `npm publish` |
 
 如要重建：GitHub 上 New repository → 名称 `yq-skills` → Public → 不勾选任何初始化文件（README/.gitignore/License 都不要，本仓库已有）。然后本地：
 
@@ -34,23 +35,30 @@ git push -u origin main
 
 > 本机 SSH 到 GitHub 不可用，用 HTTPS 走系统凭据即可（`git credential fill` 已有账号 `YQing0123` 的令牌）。不要把令牌写进 remote URL 或提交到仓库。
 
-### 1.2 npm（需要你本人完成一次）
+### 1.2 npm（首次发布已完成；换机器时重做登录）
 
-1. 登录有发布权限的 npm 账号：
-   ```bash
-   npm login
-   ```
-   首次 `npm publish` 时按提示完成 2FA / 邮箱验证。
-2. 先确认包名还是空的、未被别人占用：
-   ```bash
-   npm view yq-skills version
-   ```
-   现在应返回 404（全新包名）；**首次发布前尽快占下 `yq-skills`**，若已被占用，只能改用带 scope 的名字（如 `@yqing/yq-skills`），并同步改 `package.json`、`src/registry.js` 的 `PACKAGE_NAME`、所有 README 与命令示例中的 `yq-skills`。
-3. 首次发布（二选一）：
-   - **本机手动**（首次最直接）：`cd yq-skills && npm publish --access public`；
-   - **GitHub Actions**：完成下面 1.3 的 `NPM_TOKEN` 配置，再推 tag 触发。
+- 2026-12-24 已用 npm 账号 `yqing0123` 发布 `yq-skills@1.0.0`（public）；`latest` = 1.0.0，`yqSkills` = `{ yq-prd-pro: 1.0.5, yq-ppt-pro: 1.3.1 }`。
+- **本机 npm 默认源是 `https://registry.npmmirror.com` 镜像，不是官方源。** 登录、发布、核验都要显式加 `--registry=https://registry.npmjs.org`；镜像不能用于发布。`npx -y yq-skills@latest` 走默认源已实测能拿到 1.0.0。
+- 换机器或登录过期时：
+  ```bash
+  npm login --auth-type=web --registry=https://registry.npmjs.org
+  npm whoami --registry=https://registry.npmjs.org   # 应输出 yqing0123
+  ```
+  按提示在浏览器完成登录/2FA。
+- 发布（`prepublishOnly` 会自动跑 `npm test`，通常还会要求在浏览器确认一次）：
+  ```bash
+  cd /Users/yqing/Documents/Project/个人开发内容/yq-skills
+  npm publish --access public --registry=https://registry.npmjs.org
+  ```
+- 新包首次发布时，官方 registry 可能先短暂出现 `0.0.0-stage` 占位，约一分钟后才更新为正式版本；用下面命令确认 `dist-tags.latest` 已指向新版本：
+  ```bash
+  npm view yq-skills dist-tags version yqSkills --json --registry=https://registry.npmjs.org
+  ```
+- 若 `yq-skills` 以后被别人占用（现在已由本账号持有）：只能改用带 scope 的名字，并同步改 `package.json`、文档与命令中的包名。
 
-### 1.3 GitHub Actions 自动发布（配置一次）
+### 1.3 GitHub Actions 自动发布（可选；当前未启用）
+
+> 当前用于 `git push` 的 GitHub 凭据没有 `workflow` 权限，GitHub 拒绝推送 `.github/workflows/` 文件；因此仓库里只有模板 `docs/actions-publish.yml`，Actions 尚未运行。这不影响手动 `npm publish` 和用户更新检测。要启用：把模板复制为 `.github/workflows/publish.yml`（用有 `workflow` 权限的凭据推，或在 GitHub 网页 New file 粘贴），配好下面的 `NPM_TOKEN`，以后推 `v*` tag 就会自动发布。启用后同一个版本不要再手动 `npm publish`，否则会因版本已存在而报错。
 
 1. 打开 npm 头像 → Access Tokens → Generate New Token：
    - 使用 **Fine-grained / Granular Access Token**，只授权 `yq-skills` 这个包 **Read and write**（首次发布前包还不存在时，允许“新包”权限/选 unscoped packages 适当范围）；
@@ -59,10 +67,10 @@ git push -u origin main
 2. GitHub 仓库 → Settings → Secrets and variables → Actions → New repository secret：
    - Name：`NPM_TOKEN`
    - Value：刚才的 npm token。
-3. 工作流只会在推送 `v*` 标签时运行：
+3. 工作流放在 `.github/workflows/publish.yml` 后，只会在推送 `v*` 标签时运行：
    - 校验：`node` 版本、`npm ci`、`npm test`、tag 去掉 `v` 必须等于 `package.json` 的 `version`，否则失败；
    - 发布：`npm publish --access public --provenance`（公开仓库 + `id-token: write` 才支持 provenance）。
-4. 推完 tag 后，去仓库的 Actions 页看 `Publish to npm` 是否绿色；再 `npm view yq-skills version` 确认上线。
+4. 推完 tag 后，去仓库的 Actions 页看 `Publish to npm` 是否绿色；再 `npm view yq-skills version --registry=https://registry.npmjs.org` 确认上线。
 
 如果仓库暂时是 private，请去掉 `--provenance` 或先把仓库设为 public；本仓库当前是 public。
 
@@ -139,7 +147,7 @@ node bin/yq-skills.js check --offline --target /tmp/yq-skills-target --json
 
 > `update --from .` 不联网、不校验 npm 完整性；最终线上行为由 `check`（读 npm `latest` 元数据）+ `update`（下 tarball、校验 `dist.integrity`）完成。
 
-### 第 4 步：提交、打标签、推送
+### 第 4 步：提交、打标签、推送，然后发布
 
 ```bash
 git diff --stat
@@ -148,20 +156,22 @@ git add -A
 git commit -m "release: yq-ppt-pro 1.3.2"
 git tag v1.0.1
 git push origin main --follow-tags
+
+# 当前实际发布方式：本机手动发布
+npm publish --access public --registry=https://registry.npmjs.org
 ```
 
 - tag 格式固定 `v<package.json.version>`（例如包 `1.0.1` → `v1.0.1`）。
-- `--follow-tags` 会推送附注标签；普通轻量标签可用 `git push origin v1.0.1`。workflow 接受两种。
-- 推标签后：
-  - 有 `NPM_TOKEN` 配置 → Actions 自动发布（看 Actions 状态）；
-  - 未配置 → 本机 `npm publish --access public`（确认 `npm whoami` 是发布账号）。
-- 提交前若忘记 bump，workflow 的 tag 校验会失败，不会发出错版本。
+- `--follow-tags` 会推送附注标签；普通轻量标签可用 `git push origin v1.0.1`。
+- 发布前确认 `npm whoami --registry=https://registry.npmjs.org` 是 `yqing0123`。发布命令不要省 `--registry`（默认源是镜像）。
+- **当前 Actions 未启用**，推 tag 后要执行上面的 `npm publish`。以后若启用了 Actions，就改为等 Actions 自动发布，不要重复手动发布。
+- 提交前若忘记 bump，tag 校验/`npm test` 会失败，不会发出错版本。
 
 ### 第 5 步：确认线上，再告诉使用者
 
 ```bash
-npm view yq-skills version dist.integrity
-npm view yq-skills yqSkills
+npm view yq-skills version dist.integrity --registry=https://registry.npmjs.org
+npm view yq-skills yqSkills --registry=https://registry.npmjs.org
 curl -s https://registry.npmjs.org/yq-skills/latest | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{const m=JSON.parse(s);console.log(m.version,m.yqSkills,m.dist.tarball)})"
 ```
 
@@ -202,7 +212,7 @@ YQ Skills 更新了：npx -y yq-skills@latest update
 - [ ] `npm pack --dry-run` 文件列表中没有 `private/`、`test/`、`.env` 等。
 - [ ] 本地 `update --from . --target /tmp/... --force` 演练通过。
 - [ ] 提交、打 `v<package version>` 标签并推送。
-- [ ] Actions 绿色或本机 `npm publish` 成功；`npm view yq-skills version` 为新版本。
+- [ ] 本机 `npm publish --access public --registry=https://registry.npmjs.org` 成功（当前默认）；若以后启用 Actions，则等 Actions 绿色。
 - [ ] 线上 `latest` 的 `yqSkills` 带新 skill 版本、`dist.integrity` 非空。
 - [ ] 在旧版本机器上跑 `npx -y yq-skills@latest check` 能看到 `updateAvailable: true`，再 `update` 后 `check` 显示已最新。
 - [ ] 发一条更新提示（带 `npx -y yq-skills@latest update`）。
@@ -211,7 +221,7 @@ YQ Skills 更新了：npx -y yq-skills@latest update
 
 **`npm test` 报 registry/ SKILL.md 版本不一致**：说明手工改了版本号却漏改一处。运行 `npm run bump -- <skill> patch` 之前必须先让 `registry.json` 与 SKILL.md 一致；最简单的修复是手动把两处改成相同版本后重跑。若是 `registry.version != package.json version`，同步两个 `version`。
 
-**`npm publish` 报 403 / 需要 2FA**：确认 `npm whoami` 是对的账号、该账号对 `yq-skills` 有写权限、按提示完成一次 OTP；CI 需要在 token 上允许绕过 2FA。`EOTP` 就在终端输入当前 6 位验证码。
+**`npm publish` 报 403 / 需要 2FA / 404**：先确认命令带了 `--registry=https://registry.npmjs.org`（本机默认源是 npmmirror 镜像，不能发布）；再确认 `npm whoami --registry=https://registry.npmjs.org` 是 `yqing0123`、该账号对 `yq-skills` 有写权限、按提示在浏览器确认或输入 OTP。CI 需要在 token 上允许绕过 2FA。
 
 **`npm publish` 报 403 名字被占**：`npm view yq-skills` 查看是否已被别人发布；只能换名字（scope 或新名字），代码里 `PACKAGE_NAME`、文档命令、工作流里的包名都要同步；这属于一次性迁移，之前的 `yq-skills` 不再使用。
 
@@ -230,8 +240,9 @@ git push origin vY
 
 ## 6. 工作流文件在哪
 
-- `.github/workflows/publish.yml`：tag 触发 → `npm ci` → `npm test` → 校验 tag ↔ `package.json` → `npm publish --access public --provenance`。
-- 首次推仓库后，确认 GitHub 仓库 Settings → Actions → General 允许 Actions；默认是允许的。
+- `docs/actions-publish.yml`：**尚未启用**的 Actions 工作流模板（tag 触发 → `npm ci` → `npm test` → 校验 tag ↔ `package.json` → `npm publish --access public --provenance`）。启用时复制为 `.github/workflows/publish.yml`，并配置 1.3 的 `NPM_TOKEN`。
+- 当前 GitHub 凭据无 `workflow` 权限，无法通过 git 推送 `.github/workflows/`。可在 GitHub 网页新建 `.github/workflows/publish.yml` 并粘贴模板，或在具备 `workflow` 权限的凭据下推送。
+- 启用 Actions 后，确认 GitHub 仓库 Settings → Actions → General 允许 Actions；默认是允许的。
 - 如果使用免费私有仓库/受限账号无法用 `--provenance`，把该 flag 去掉、并把 `permissions` 的 `id-token` 去掉即可，功能不受影响。
 
 ## 7. 本仓库文件职责

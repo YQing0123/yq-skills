@@ -82,13 +82,17 @@ npm run bump -- yq-ppt-pro patch --note "修正某类图表的描述示例"
 # 3) 校验并本地自测
 npm test
 node bin/yq-skills.js check --offline
-# 4) 提交、打标签、推送；标签 v* 触发 GitHub Actions 校验并发布 npm（需要仓库 secret NPM_TOKEN）
+# 4) 提交并推送（tag 用来标记发布点）
 git add -A && git commit -m "release: yq-ppt-pro 1.3.2"
 git tag v1.0.1
 git push origin main --follow-tags
+# 5) 发布到 npm。本机 npm 默认源是 npmmirror 镜像，发布必须显式指向官方源
+npm publish --access public --registry=https://registry.npmjs.org
 ```
 
-也可以不经 CI，先 `npm login`，然后在本机 `npm publish`（首次发布必须由账号本人完成登录）。版本号只能往前走：npm 不允许覆盖同一版本。
+`npm publish` 会先自动跑测试，再按提示在浏览器里完成 2FA 确认；通常一两分钟后线上生效。版本号只能往前走：npm 不允许覆盖同一版本。
+
+> 当前采用本机 `npm publish` 发布。GitHub Actions 自动发布暂未启用：当前 GitHub 凭据没有 `workflow` 权限，仓库里保留了可选模板 `docs/actions-publish.yml`。它不影响手动发布和用户更新检测；要启用时按 [维护手册 1.3](docs/MAINTAINING.md) 操作。
 
 ### 用户什么时候能检测到更新
 
