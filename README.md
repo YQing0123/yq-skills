@@ -4,18 +4,28 @@
 
 - **GitHub（源码 / 更新日志 / Issue）**：<https://github.com/YQing0123/yq-skills>
 - **npm（分发包）**：<https://www.npmjs.com/package/yq-skills>
-- 当前包版本：**1.0.0** ｜ Node.js ≥ 18.17 ｜ 零第三方依赖
+- 当前包版本：**1.0.2** ｜ Node.js ≥ 18.17 ｜ 零第三方依赖
 
 | Skill | 当前版本 | 解决什么问题 |
 | --- | --- | --- |
 | `yq-prd-pro` | 1.0.5 | 把 PRD / 需求材料变成可决策、证据可追溯的评审内容：角色旅程、界面映射、验收标准、待决问题；输出渲染器无关的文档目录清单。附网页状态本地静态归档模块。 |
-| `yq-ppt-pro` | 1.3.1 | 证据驱动的通用 PPT 生产流：收证 → 逐页大纲（用户确认闸门）→ 视觉与版式规格 → 可编辑原生 PPTX → 渲染校验与修复 → 讲解稿。 |
+| `yq-ppt-pro` | 1.4.0 | 证据驱动的通用 PPT 生产流：收证 → 逐页大纲（用户确认闸门）→ 视觉与版式规格 → 可编辑原生 PPTX → 渲染校验与修复 → 讲解稿；改稿前先做读者视角审稿与视觉可读性预检。 |
 
 `yq-prd-pro` 的正文、目录、模块和参考模板保持原样，仅补充版本号与更新入口；`yq-ppt-pro` 则保留全部方法、模板与脚本，并把原先夹在案例里的项目内业务细节换成了通用化示例。
 
 ---
 
 ## 一、给使用者：安装与更新
+
+### 技能调用时自动检查
+
+两份 `SKILL.md` 顶部都有一段「调用前自检」，规定每次把技能用于一个新请求时：
+
+1. Agent 先运行 `npx -y yq-skills@latest check --json`；
+2. 当前技能 `updateAvailable: true` 且 `locations` 非空时，运行 `npx -y yq-skills@latest update <技能名>`；
+3. 更新成功后先重新读取新版技能，再继续本次请求；离线、超时或更新失败则用当前版本继续，不阻塞。
+
+这是 **SKILL 指令级的自动**：Agent 按技能规则执行，不是系统常驻进程或强制钩子。发布前已装版本没有这段规则，**要手动执行一次 `npx -y yq-skills@latest update`** 才能拿到首个带自检的版本；之后每次调用都会自动查。
 
 ### 1. 检查更新
 
@@ -29,7 +39,7 @@ npx -y yq-skills@latest check
 npx -y yq-skills@latest check --json
 ```
 
-结果会列出每个 skill 的「已安装版本」「npm 最新版本」「安装位置」「是否需要更新」。在对话里对已安装该 skill 的 AI 说“检查一下 yq 系列技能有没有更新”即可，两份技能入口里都写了这段更新指令。
+结果会列出每个 skill 的「已安装版本」「npm 最新版本」「安装位置」「是否需要更新」。在对话里对已安装该 skill 的 AI 说“检查一下 yq 系列技能有没有更新”即可；按上面的「调用前自检」，Agent 在每次调用时也会自动先查一次。
 
 ### 2. 一键更新
 
@@ -67,6 +77,7 @@ npx -y yq-skills@latest list              # 包内置的两个 skill 与版本
 - `--force` 会先完整备份旧目录，再把备份路径打印出来；状态文件与备份目录本身不参与校验。
 - 下载 npm tarball 后会校验 `dist.integrity`（缺失时回退 `dist.shasum`），失败则中止安装。
 - 只做文件安装和版本比较，不执行技能里的任何脚本，不收集、不上传任何本地数据。唯一的网络访问是读取 npm registry 的包元数据与 tarball。
+- 技能调用时的自检也由同一 CLI 完成：Agent 先读 registry 元数据，确实有新版才下载 tarball；检查失败时技能规则要求继续用当前版本。没有常驻进程。
 - 更完整的使用说明与故障排查见 [docs/USER-GUIDE.md](docs/USER-GUIDE.md)。
 
 ---
@@ -98,9 +109,11 @@ npm publish --access public --registry=https://registry.npmjs.org
 
 1. 你 `npm publish` 成功（或标签触发的 Action 发布成功）；
 2. npm registry 的 `latest` 元数据更新（通常几分钟内）；
-3. 用户执行 `npx -y yq-skills@latest check`，就会看到 `updateAvailable: true`，再执行 `update` 拉取新版。
+3. 已装「调用前自检」版本的用户，下次调用任一 yq 技能时会先检查到 `updateAvailable: true`，自动 `update` 并重新读取技能后继续本次请求；也可以随时手动 `check` → `update`。
 
-技能自身不会后台轮询；检测发生在用户或 AI 执行上面这条命令的时候。
+**首次上线要手动一次**：发布前已装的版本没有「调用前自检」，不会自举；需要运行一次 `npx -y yq-skills@latest update` 才能装到带自检的新版。
+
+除此之外没有后台轮询；检测发生在手动执行、Agent 按技能规则执行自检，或自建 cron 调用时。自动检查是 SKILL 指令约束，不是强制系统钩子。
 
 ### 仓库结构
 

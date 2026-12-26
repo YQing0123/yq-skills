@@ -94,6 +94,7 @@ git push -u origin main
   ```
   版本号由脚本改，不手改也行。
 - 不要在 skill 里写死另一个 skill 的旧版本号；引用更新命令统一写 `npx -y yq-skills@latest check --json` 与 `npx -y yq-skills@latest update`（有测试校验这两个字符串存在）。
+- 两份 `SKILL.md` 的第一个二级标题必须是 `## 调用前自检：先确认自己是最新版（最高优先级）`；块内必须保留 `check --json`、对当前技能名的 `update`、`updateAvailable`/`locations` 判断、更新后重新加载、失败后继续、不要传 `--target`、不要传 `--force`、一次请求只自检一轮（`test/registry.test.mjs` 会校验）。不要把它移进文末的「版本与更新」手动入口。
 - **隐私**：不要把真实公司/项目敏感数据、内部地址、真实人名、未公开数字写进 skill 的案例或模板；用 `地市A`、`指标 A`、`KPI-1` 这类占位。内部原版案例只放 `private/`（`.gitignore` 忽略、npm `files` 不含），绝不进 Git 历史。
 
 ### 第 2 步：升版本（必须）
@@ -129,7 +130,7 @@ npm run bump -- yq-ppt-pro minor --note "..."
 
 ```bash
 npm test                                   # 所有单元测试（应全部 pass）
-npm pack --dry-run                         # 查看将发布哪些文件：不能出现 private/、test/
+npm pack --dry-run                         # 查看将发布哪些文件：不能出现 private/、test/、__pycache__/、.pyc
 node bin/yq-skills.js list                 # 包内两个技能与版本
 node bin/yq-skills.js check --offline      # 当前本机安装与包内版本对比
 ```
@@ -184,13 +185,15 @@ npx -y yq-skills@latest check --json   # updateAvailable: true
 npx -y yq-skills@latest update         # 拉取、校验、备份并替换
 ```
 
-**注意：发布本身不会“推送通知”给用户。** 没有后台常驻进程，也不会私信谁。用户（或用户的 AI）需要在想更新时执行 `check`/`update`；要让用户“直接拉取更新指令”，就是你每次发布后告诉他们（或在你的渠道发一条）：
+**发布本身不会“推送通知”给用户，也没有后台常驻进程。** 从带「调用前自检」的版本起，用户下次调用任一 yq 技能时，Agent 会先 `check` → 发现新版自动 `update` → 重新读取技能后继续处理请求。这是 SKILL 指令级的自动，前提是 Agent 遵守技能规则，不是强制钩子。
+
+**每个用户需要一次手动引导**：发布前已装版本没有自检段，不会自举；仍需手动执行一次下面的命令。每次发版仍建议在发布渠道提示一次：
 
 ```text
 YQ Skills 更新了：npx -y yq-skills@latest update
 ```
 
-这条命令自身就会先取最新包，不需要用户改版本号。
+这条命令自身就会先取最新包，不需要用户改版本号。执行过一次并装到带自检的新版后，后续发版用户无需每次手动升级。
 
 ---
 
@@ -208,8 +211,9 @@ YQ Skills 更新了：npx -y yq-skills@latest update
 
 - [ ] `skills/` 改动没带入真实敏感数据（看 `git diff`；必要时搜公司名/人名/金额等）。
 - [ ] `npm run bump -- ...` 已执行，`package.json`、`registry.json`、`SKILL.md`、`CHANGELOG.md` 同步。
+- [ ] 两份 `SKILL.md` 的第一个二级标题仍是「调用前自检」，自检块包含更新、重载与失败降级规则。
 - [ ] `npm test` 全绿。
-- [ ] `npm pack --dry-run` 文件列表中没有 `private/`、`test/`、`.env` 等。
+- [ ] `npm pack --dry-run` 文件列表中没有 `private/`、`test/`、`__pycache__/`/`.pyc`、`.env` 等。
 - [ ] 本地 `update --from . --target /tmp/... --force` 演练通过。
 - [ ] 提交、打 `v<package version>` 标签并推送。
 - [ ] 本机 `npm publish --access public --registry=https://registry.npmjs.org` 成功（当前默认）；若以后启用 Actions，则等 Actions 绿色。

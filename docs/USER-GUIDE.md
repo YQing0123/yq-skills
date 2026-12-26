@@ -19,6 +19,8 @@ npx -y yq-skills@latest update yq-ppt-pro --target dsh
 
 然后在 AI 会话里说：“用 yq-prd-pro 帮我评审这份需求”或“用 yq-ppt-pro 把这份材料做成PPT”。
 
+> 装好带「调用前自检」的版本之后，每次让 AI 用这两个技能时，AI 会先检查 npm 并自动更新，再处理你的请求。这个机制不会追溯旧版：首次从旧版升级仍要手动 `npx -y yq-skills@latest update` 一次（见第 5 节）。
+
 ## 1. 前置条件
 
 - Node.js **18.17 或更新**（需要内置 `fetch`、`AbortSignal.timeout`）；`node --version` 检查。
@@ -77,6 +79,18 @@ npx -y yq-skills@latest update yq-ppt-pro --target dsh --force
 
 ## 5. 检查更新
 
+### Agent 每次调用时的自动检查
+
+从带「调用前自检」的版本起，两份 `SKILL.md` 顶部要求 Agent 在每次拿到一个新请求时：
+
+1. 先运行 `npx -y yq-skills@latest check --json`；
+2. 当前技能 `updateAvailable: true` 且 `locations` 非空时，运行 `npx -y yq-skills@latest update <技能名>`；
+3. 更新成功后重新加载新技能（或读新版 `SKILL.md`），再按新版流程继续本次请求；若已是最新，或离线/超时/更新失败，则继续用当前版本，不阻塞，也不谎称已升级。
+
+这是 **SKILL 指令级** 的自动：由读技能的 Agent 执行，不是系统强制钩子。它只对装有这段规则的版本有效；旧版本不会自举，**首次升级要手动运行一次 `npx -y yq-skills@latest update`**。技能里的自检不带 `--target`（只更新已装位置）也不带 `--force`（保护本地手改）。
+
+下面的命令用于手动检查、排查或强制升级。
+
 ```bash
 npx -y yq-skills@latest check
 ```
@@ -91,7 +105,7 @@ yq-skills 最新包版本 1.0.0（来源：https://registry.npmjs.org）
 有可安装/更新的技能。运行：npx -y yq-skills@latest update
 ```
 
-`check` 永远退出 0（只要网络与参数正常），是否更新看输出或 JSON 里的 `updateAvailable`；是否要更新由你决定。
+`check` 永远退出 0（只要网络与参数正常），手动运行它不会改文件，是否更新看输出或 JSON 里的 `updateAvailable`；技能调用时的自动检查按上面的规则决定是否执行 `update`。
 
 **只看某处：**
 
@@ -193,7 +207,7 @@ mv .yq-skills-backups/yq-ppt-pro-1.3.0-<时间> yq-ppt-pro
 - 唯一网络请求是 GET npm `latest` 元数据与 tarball。`npmjs` 失败才回退 `npmmirror`。
 - 安装包内置的技能是纯提示词、参考文档、模板与 audit 脚本。`pptx_audit.py` 等脚本只有 AI 在制作 PPT 时才会用到，CLI 不运行它们。
 - 若你在安装目录里手改了提示词，CLI 会保护你的修改（跳过）而不是悄悄覆盖；这既是保护，也意味着**想让 npm 新版生效时，需要先决定如何处理本地改动**（`--force` 会备份后覆盖，或手动合并）。
-- 版本检测是“拉取式”的：没有常驻进程、没有后台轮询。只有在你/AI 执行 `check` 或 `update` 时才会查。想让团队定时知道，可自行加 cron 执行 `npx -y yq-skills@latest check --json` 并解析 `updateAvailable`。
+- 版本检测是“拉取式”的：没有常驻进程、没有后台轮询。技能入口已把检查写为调用前第一步，因此 Agent 每次调用两个 yq 技能时会先查一次；此外只有你/AI 手动执行 `check`/`update` 或自建 cron 时才会查。想让团队定时知道，可自行加 cron 执行 `npx -y yq-skills@latest check --json` 并解析 `updateAvailable`。自动检查是 SKILL 指令级的，不保证不受规则约束的客户端会执行。
 - 当前 `package.json` 没有声明开源许可证（`UNLICENSED`）。公开仓库可见不等于授权再分发；如要长期公开复用，请维护者选定许可证。
 
 ## 9. 常见问题
@@ -205,7 +219,7 @@ mv .yq-skills-backups/yq-ppt-pro-1.3.0-<时间> yq-ppt-pro
 看完整输出/`--json`：常见是 `unmanaged` 或 `locally-modified` 被跳过；或你更新的是另一个目标。若某技能装了多份，`check` 会标出每个位置。
 
 **Q：`update yq-ppt-pro --target dsh` 后 DSH 里还是旧内容？**  
-开新会话/重启客户端；当前会话若已把旧 SKILL.md 载入上下文，不会自动替换模型已读内容。
+技能自检更新成功时会重新加载新版 `SKILL.md` 再继续；如果你手动 `update`，当前会话已载入旧版，需要开新会话，或让 AI 重新读取该技能的 `SKILL.md`。CLI 不会改写已经进入模型上下文的文字。
 
 **Q：npm 没登录可以 `npx` 安装吗？**  
 可以。使用者安装公开包只需要网络，不需要 npm 账号。只有发布包的人才需要登录。
@@ -230,4 +244,4 @@ mv .yq-skills-backups/yq-ppt-pro-1.3.0-<时间> yq-ppt-pro
 更新单个：npx -y yq-skills@latest update yq-ppt-pro
 ```
 
-把这三行放在你的常用提示词或备忘里即可；技能入口的「版本与更新」段里也写了同样的指令，AI 读到后可以直接代你执行。
+把这三行放在你的常用提示词或备忘里即可。技能入口顶部的「调用前自检」会在每次调用时由 Agent 自动执行；文末「版本与更新」段保留给用户另行询问时手动使用。

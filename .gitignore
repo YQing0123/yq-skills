@@ -4,5 +4,7 @@ private/
 .DS_Store
 npm-debug.log*
 coverage/
+__pycache__/
+*.pyc
 .idea/
 .vscode/

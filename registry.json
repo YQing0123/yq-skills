@@ -1,15 +1,15 @@
 {
   "schema": 1,
   "package": "yq-skills",
-  "version": "1.0.0",
+  "version": "1.0.2",
   "skills": {
     "yq-prd-pro": {
-      "version": "1.0.5",
+      "version": "1.0.6",
       "path": "skills/yq-prd-pro",
       "description": "PRD 评审：把材料变成可决策、证据可追溯的需求内容、角色旅程、界面映射、验收标准与待决问题。"
     },
     "yq-ppt-pro": {
-      "version": "1.3.1",
+      "version": "1.4.1",
       "path": "skills/yq-ppt-pro",
       "description": "证据驱动的通用 PPT 生产流：收证 → 逐页大纲 → 确认 → 可编辑原生 PPTX → 渲染检查 → 讲解稿。"
     }
