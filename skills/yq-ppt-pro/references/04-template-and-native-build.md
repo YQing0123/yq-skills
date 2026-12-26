@@ -122,13 +122,32 @@ for ph in list(new.placeholders):
 
 ## 3. 原生生成 helper 规范
 
-建议一个 `build_deck.py` + 一个 `helpers.py`（或 `deck_lib.py`）。所有页面函数只调用 helper 里的 token，不写魔法值。
+优先复用本 skill 的 `scripts/pptkit.py`（`DeckKit`），不要在每一案重写一套 helper：`DeckKit(prs, design_tokens)` 读取 `design_tokens.fonts`/`colors`/`font_sizes`，提供 `new_slide(page_id=...)`、`add_text`、`add_rich_text`、`add_box`、`add_card`、`add_pill`、`add_line`、`add_table`、`add_chart`、`add_picture_cover`、`set_outer_shadow`、`set_glow`、`set_alt_text`、`set_notes`、`add_slide_number` 等。`DeckKit` 的字体必须来自 `detect_ppt_env.py` 的 `fonts` 或模板体检结果，不能留空或猜。初始化示意：
+
+```python
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(SKILL_DIR) / "scripts"))   # SKILL_DIR = 本 yq-ppt-pro 目录
+from pptx import Presentation
+from pptkit import DeckKit
+from pptkit import new_presentation
+
+prs = new_presentation()                                 # 13.333 x 7.5 in 空白演示
+kit = DeckKit(prs, design_tokens)                       # 来自 outline.json 的 design_tokens
+slide = kit.new_slide(page_id="P04")                    # 写入稳定的 outline 页 ID
+kit.add_text(slide, 0.7, 0.4, 11.5, 0.6, "结论式标题", size="page_title", color="text",
+             name="P04.TITLE", bold=True)
+kit.set_notes(slide, "本页口播……")
+prs.save("build/work.pptx")
+```
+
+`build_deck.py` 只做本案的页面编排与 token 取值；生成后必须跑 `scripts/verify_outline_build.py`（合同）和 `scripts/render_deck.py`（渲染），再跑 `pptx_audit.py`。下面保留 helper 的原理和旧写法，**仅需扩展或维护时参考**；所有示例默认字体均必须替换为本案环境检测出的 `design_tokens.fonts.cjk`/`latin`。
 
 ### 3.1 文本
 
 ```python
 def add_text(slide, x, y, w, h, text, size=12, color=BODY, bold=False,
-             align=PP_ALIGN.LEFT, anchor=MSO_ANCHOR.TOP, font="Microsoft YaHei",
+             align=PP_ALIGN.LEFT, anchor=MSO_ANCHOR.TOP, font=CJK_FONT,
              line_spacing=1.0, margin=0.0, name=None):
     tb = slide.shapes.add_textbox(Inches(x), Inches(y), Inches(w), Inches(h))
     tb.name = name or ...

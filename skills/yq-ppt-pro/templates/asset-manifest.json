@@ -24,8 +24,9 @@
     "SOFT": "F2F8FF"
   },
   "fonts": {
-    "primary": "Microsoft YaHei",
-    "fallback_latin": "Arial"
+    "_howto": "先运行 scripts/detect_ppt_env.py --json 或完成模板体检，再把 primary / fallback_latin 替换为本机真实可用的字体；不要写死平台字体。",
+    "primary": "<CJK_FONT>",
+    "fallback_latin": "<LATIN_FONT>"
   },
   "assets": [
     {

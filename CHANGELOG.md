@@ -1,5 +1,16 @@
 # 更新日志
 
+## [1.0.3] - 2026-12-27
+
+- yq-ppt-pro 1.6.1 → 1.7.0
+- 大纲确认闭环：`full-outline.md` 保持唯一叙事主文件，新增 `outline/outline.json` 机器合同（schema + 模板）与文件外 `outline/approval.json` 用户确认回执（绑定 md sha256 与用户原话；md 再改即失效）。删除 md 内自引用 hash 的冲突写法。
+- 稳定页 ID 与变更影响集：`outline_contract.py diff old.json new.json` 报告受影响页及目录/章扉/标题/页码/承接/notes/引用联动；新增「框架改了必须联动」规则和对外批准、未批准拦截的校验入口。
+- 新增 `references/11-contract-change-and-verification.md`，补全生成前合同校验、生成后 `verify_outline_build.py` 对账、notes / required_numbers / required_labels / accessibility 检查与失败后重试/止损协议。
+- 明确「未回答/跳过/沉默」不算选择也不等于确认；仅用户明确说“你定/按推荐/按默认/直接做”才可 `[默认采用]`。清除 `00`/`10`/`SKILL`/模板中的冲突表述；`STYLE-ICE-STRUCT` 降级为需明确选用的可选风格包，去掉默认皮肤和写死字体的写法。
+- 跨平台：新增 `detect_ppt_env.py`（检测系统、Python 依赖、可用中/西文字体、LibreOffice 与光栅器）和 `render_deck.py`（macOS/Windows/Linux 统一 LibreOffice→PDF→PNG 与联系表，支持 `--slides`）。字体由本机可用字体/模板字体决定并写入 `design_tokens.fonts`；新增模板体检记录要求。
+- 原生构建与可用性：新增 `pptkit.py` helper 与 `verify_outline_build.py`；大纲合同支持 `accessibility.reading_order` / `alt_text` / `decorative`，生成时可为文本/形状命名、设替代文本与阅读顺序；`--require-accessibility` 强制校验。
+- 新增 Python 回归测试 `test_outline_contract.py`、`test_pptkit_and_verify.py`；`pptx_audit.py` 本版未改，其继承字号/渐变/半透明底对比度盲区在 `references/05` 和 `SKILL.md` 中明示，用合同校验 + 渲染大图补位。
+
 ## [1.0.2] - 2026-12-26
 
 - 两份 `SKILL.md` 顶部新增「调用前自检」：每次调用先 `check --json`，有新版就 `update` 并重新加载，失败时继续当前版本。旧版没有自举能力，需手动执行一次 `update` 才能获得该机制。

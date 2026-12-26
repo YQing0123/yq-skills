@@ -1,0 +1,134 @@
+{
+  "_howto": "复制到项目的 outline/outline.json 后填写。先写完 outline/full-outline.md，再同步本文件；两者内容不一致时不得进入生成。outline_sha256 用 python scripts/outline_contract.py hash outline/full-outline.md 计算。slide.id 是稳定 ID：全篇唯一、由你命名（P01 只是示例）；一旦生成过 PPTX 就不得随重排/插页改旧页的 ID，也不要为了连续改成 P01、P02……。hidden 页也有 ID。模板的 required_numbers / required_labels 是可选的必含项，用于生成后对账。",
+  "schema_version": 1,
+  "project": "{{项目名}}",
+  "version": "v1.0",
+  "mode": "full",
+  "outline_path": "outline/full-outline.md",
+  "outline_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+  "design_tokens": {
+    "fonts": {
+      "cjk": "{{从 detect_ppt_env.py 选出的本机中文字体}}",
+      "latin": "{{从 detect_ppt_env.py 选出的本机西文字体}}"
+    },
+    "colors": {
+      "bg": "#FFFFFF",
+      "surface": "#F7F8FA",
+      "card": "#FFFFFF",
+      "text": "#1F2937",
+      "muted": "#667085",
+      "line": "#D0D5DD",
+      "accent": "#1F6FEB",
+      "label": "#344054"
+    },
+    "font_sizes": {
+      "body": 14,
+      "title": 28,
+      "section": 24,
+      "small": 11,
+      "label": 11,
+      "kpi": 40
+    }
+  },
+  "trace": [
+    {
+      "id": "T01",
+      "claim": "{{要让读者相信的一句核心结论}}",
+      "source": "{{research 中的来源 ID 或材料名＋时点；不上屏}}",
+      "slide_ids": ["P04"]
+    }
+  ],
+  "slides": [
+    {
+      "id": "P01",
+      "kind": "cover",
+      "section": "封面",
+      "title": "{{主标题：结论或主题}}",
+      "claim": "{{一句话主张}}",
+      "page_task": "{{让读者记住的主题与行动}}",
+      "hidden": false,
+      "expression": {
+        "form": "封面—标题主视觉",
+        "diagram": "{{主标题、副标题、署名与视觉主角的分区说明}}",
+        "why_this": "{{为什么此构图适合本场景}}"
+      },
+      "visual": {"level": "L2", "hero": "主标题", "effects": ["E01", "E05"], "forbidden": ["E06"]},
+      "accessibility": {
+        "reading_order": ["P01.TITLE", "P01.SUBTITLE", "P01.META"],
+        "alt_text": {}
+      },
+      "trace_ids": [],
+      "refs": [],
+      "notes": "{{开场 1–3 句口播稿}}"
+    },
+    {
+      "id": "P02",
+      "kind": "agenda",
+      "section": "目录",
+      "title": "{{目录标题}}",
+      "claim": "{{一句话概括本次叙事路线}}",
+      "page_task": "{{让读者知道全篇结构}}",
+      "hidden": false,
+      "expression": {
+        "form": "目录—章节索引",
+        "diagram": "{{章节 → 页码 → 一句话说明的排布}}",
+        "why_this": "{{为什么采用这种目录结构}}"
+      },
+      "visual": {"level": "L1", "hero": "章节链路", "effects": ["E03", "E04"]},
+      "accessibility": {
+        "reading_order": ["P02.TITLE", "P02.AGENDA"],
+        "alt_text": {}
+      },
+      "trace_ids": [],
+      "refs": ["P03", "P04"],
+      "notes": "{{过渡口播}}"
+    },
+    {
+      "id": "P03",
+      "kind": "chapter",
+      "section": "{{第一章}}",
+      "title": "{{章节标题}}",
+      "claim": "{{这一章的核心判断}}",
+      "page_task": "{{建立章节重点与阅读预期}}",
+      "hidden": false,
+      "expression": {
+        "form": "章节转场—一句总结",
+        "diagram": "{{章节序号、标题、总结句的位置关系}}",
+        "why_this": "{{为什么这一章需要独立转场}}"
+      },
+      "visual": {"level": "L2", "hero": "章节标题", "effects": ["E01", "E06"]},
+      "accessibility": {
+        "reading_order": ["P03.TITLE", "P03.CLAIM"],
+        "alt_text": {}
+      },
+      "trace_ids": [],
+      "refs": ["P04"],
+      "notes": "{{章节引入口播}}"
+    },
+    {
+      "id": "P04",
+      "kind": "content",
+      "section": "{{第一章}}",
+      "title": "{{结论式页标题}}",
+      "claim": "{{本页要让读者记住的一句话}}",
+      "page_task": "{{读者看完应能回答的问题}}",
+      "hidden": false,
+      "expression": {
+        "form": "并列—三栏对照",
+        "diagram": "{{分区、三栏内容、对齐与阅读顺序}}",
+        "why_this": "{{为什么三栏对照比时间线更匹配内容结构}}"
+      },
+      "visual": {"level": "L1", "hero": "三栏主结构", "effects": ["E03", "E04"], "forbidden": ["E02", "E06"]},
+      "required_numbers": ["{{关键数字1}}", "{{关键数字2}}"],
+      "required_labels": ["{{节点标签1}}", "{{节点标签2}}", "{{节点标签3}}"],
+      "accessibility": {
+        "reading_order": ["P04.TITLE", "P04.KPI", "P04.NODES"],
+        "alt_text": {},
+        "decorative": ["P04.DECOR"]
+      },
+      "trace_ids": ["T01"],
+      "refs": ["P02"],
+      "notes": "{{本页口播稿，先结论再理由}}"
+    }
+  ]
+}

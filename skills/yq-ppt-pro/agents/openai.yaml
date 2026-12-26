@@ -1,6 +1,6 @@
 interface:
   display_name: "YQ PPT Pro"
-  short_description: "Evidence-driven PPT outline, native build, and visual QA"
-  default_prompt: "Use $yq-ppt-pro to turn my materials into an evidence-backed outline, then build and polish an editable native PPTX that follows my template and design requirements."
+  short_description: "Evidence-driven PPT outline with case-specific visual proposals and native build"
+  default_prompt: "Use $yq-ppt-pro to turn my materials into an evidence-backed presentation. First ask only about my PPT type/scenario, color or brand assets, open visual preferences and keyword mode. After reading the materials, propose 3–4 genuinely different visual directions derived from this case's content, audience, materials and palette, with reasons and tradeoffs. Let me choose, mix main/auxiliary directions or define effects myself, then write the outline and build an editable native PPTX that follows my template and requirements."
 policy:
   allow_implicit_invocation: true

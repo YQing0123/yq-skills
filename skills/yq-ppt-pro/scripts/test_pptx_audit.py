@@ -52,7 +52,7 @@ def _clean_deck(path):
     slide = _white_bg(prs)
     _text(slide, 0.7, 0.6, 11.5, 0.8, "测试页：标题层级清楚", 32, bold=True)
     _text(slide, 0.7, 1.8, 8.0, 0.6, "这是一句 14pt 的正文，对比度足够。", 14)
-    _text(slide, 0.7, 7.08, 4.0, 0.25, "来源：内部测试材料", 11, color=(70, 70, 70))
+    _text(slide, 0.7, 7.08, 4.0, 0.25, "内部演示备查页", 11, color=(70, 70, 70))
     slide.notes_slide.notes_text_frame.text = "这是一页用于测试审计脚本的干净样例。"
     prs.save(path)
 
@@ -107,6 +107,22 @@ class AuditVisualChecksTests(unittest.TestCase):
         self.assertTrue(any(item.startswith("slide 2:") for item in report["font_hierarchy_warnings"]))
         self.assertIn("font_hierarchy_warnings", report)
         self.assertIn("contrast_review_runs", report)
+
+    def test_source_note_and_bottom_whitespace_flags(self):
+        path = Path(self.tmp.name) / "provenance_gap.pptx"
+        prs = Presentation()
+        prs.slide_width = Inches(13.333)
+        prs.slide_height = Inches(7.5)
+        slide = _white_bg(prs)
+        _text(slide, 0.7, 0.5, 11.5, 0.8, "测试页：来源脚注与底部大留白", 30, bold=True)
+        _text(slide, 0.7, 1.5, 11.0, 0.8,
+              "这是一段业务正文，用来验证底部留白预警需要足够的内容量才触发。" * 6, 12)
+        _text(slide, 0.7, 2.7, 6.0, 0.3, "来源：内部测试材料", 11)
+        slide.notes_slide.notes_text_frame.text = "测试用。"
+        prs.save(path)
+        report = audit_mod.audit(str(path))
+        self.assertTrue(any("来源" in item["text"] for item in report["source_note_suspects"]))
+        self.assertIn(1, [item["slide"] for item in report["bottom_whitespace_slides"]])
 
     def test_auto_slide_number_field_is_recognised(self):
         class Part:

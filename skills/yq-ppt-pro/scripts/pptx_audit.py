@@ -18,6 +18,8 @@ What it checks (mechanical; does NOT replace looking at rendered slides):
   * shapes outside slide bounds
   * leftover placeholder text ("单击此处", "Click to add", "XXXX", "PPT模版")
   * exact duplicate long paragraphs within a slide
+  * source/provenance-note suspects in visible copy ("来源：", "口径：", "统计口径：")
+  * bottom whitespace: tallest text-box bottom leaves > threshold inches before footer
 
 Exit codes: 0 = audit completed without blocking per the selected flags; 1 = found.
 --strict blocks on errors; --strict-warnings blocks on errors or warnings. Without
@@ -67,6 +69,10 @@ DEFAULT_DENSE_CHARS = 1100
 DEFAULT_DENSE_COVERAGE = 0.80
 PAGE_LIKE_RE = re.compile(r"^\s*\d{1,3}\s*[/／]\s*\d{1,3}\s*$")
 SLIDE_NUMBER_FIELD_RE = re.compile(r"""type=["']slidenum["']""", re.IGNORECASE)
+SOURCE_NOTE_RE = re.compile(
+    r"(?:^|[\s（(【])(?:数据来源|资料来源|来源|统计口径|数据口径|口径)\s*[:：]"
+)
+DEFAULT_BOTTOM_GAP_IN = 1.1
 
 
 def safe_text(s: str) -> str:
@@ -251,7 +257,8 @@ def guess_title(slide):
 
 def audit(path: str, *, min_font_pt: float = DEFAULT_MIN_FONT_PT,
           dense_chars: int = DEFAULT_DENSE_CHARS,
-          dense_coverage: float = DEFAULT_DENSE_COVERAGE) -> dict:
+          dense_coverage: float = DEFAULT_DENSE_COVERAGE,
+          bottom_gap_in: float = DEFAULT_BOTTOM_GAP_IN) -> dict:
     result: dict = {
         "file": os.path.abspath(path),
         "exists": os.path.exists(path),
@@ -313,6 +320,9 @@ def audit(path: str, *, min_font_pt: float = DEFAULT_MIN_FONT_PT,
     manual_page_numbers = []
     auto_page_number_slides = []
     contrast_checked_runs = 0
+    source_note_suspects = []
+    bottom_whitespace = []
+    bottom_gaps = []
 
     for idx, slide in enumerate(slides, 1):
         is_hidden = slide._element.get("show") == "0"
@@ -383,6 +393,12 @@ def audit(path: str, *, min_font_pt: float = DEFAULT_MIN_FONT_PT,
                 if norm:
                     slide_text_chars += len(norm)
                 page_line = ptext.strip()
+                if norm and SOURCE_NOTE_RE.search(ptext):
+                    source_note_suspects.append({
+                        "slide": idx,
+                        "shape": getattr(sh, "name", ""),
+                        "text": ptext.strip()[:160],
+                    })
                 try:
                     cx = sh.left + sh.width // 2
                     cy = sh.top + sh.height // 2
@@ -519,6 +535,34 @@ def audit(path: str, *, min_font_pt: float = DEFAULT_MIN_FONT_PT,
                 f"slide {idx}: {len(slide_low_contrast)} high-risk low-contrast text run(s) "
                 "(<3:1 against a solid background); verify in rendered slide")
 
+        # Bottom whitespace review prompt. Only content-heavy visible slides are
+        # candidates: covers / chapter dividers / sparse pages are allowed to breathe.
+        if (not is_hidden and bottom_gap_in and slide_text_chars >= 140
+                and slide_text_boxes):
+            body_boxes = [
+                box for box in slide_text_boxes
+                if (box[3] / EMU_IN) <= shh - 0.32
+            ]
+            if body_boxes:
+                body_bottom = max(box[3] for box in body_boxes) / EMU_IN
+                gap = (shh - 0.40) - body_bottom
+                bottom_gaps.append({
+                    "slide": idx,
+                    "last_body_bottom_in": round(body_bottom, 2),
+                    "gap_in": round(gap, 2),
+                })
+                if gap > bottom_gap_in:
+                    bottom_whitespace.append({
+                        "slide": idx,
+                        "last_body_bottom_in": round(body_bottom, 2),
+                        "gap_in": round(gap, 2),
+                        "threshold_in": bottom_gap_in,
+                    })
+                    result["warnings"].append(
+                        f"slide {idx}: bottom whitespace {gap:.2f}in below last text block "
+                        f"(> {bottom_gap_in:g}in); rebalance layout with real content")
+                    # Show one warning only; details live in bottom_whitespace_slides.
+
     # Roll up small-font detail to one warning per slide (full list stays in JSON).
     small_by_slide = defaultdict(list)
     for item in small_font_runs:
@@ -552,6 +596,14 @@ def audit(path: str, *, min_font_pt: float = DEFAULT_MIN_FONT_PT,
     result["contrast_checked_runs"] = contrast_checked_runs
     result["manual_page_numbers"] = manual_page_numbers
     result["auto_page_number_slides"] = auto_page_number_slides
+    result["source_note_suspects"] = source_note_suspects
+    if source_note_suspects:
+        result["warnings"].append(
+            f"{len(source_note_suspects)} source/provenance footnote suspect(s) in visible copy; "
+            "keep evidence in research/notes, not on slide")
+    result["bottom_whitespace_slides"] = bottom_whitespace
+    result["bottom_gaps"] = bottom_gaps
+    result["bottom_gap_threshold_in"] = bottom_gap_in
     result["font_colors"] = dict(fcolors.most_common(20))
     result["duplicate_warning_count"] = sum(1 for w in result["warnings"] if "duplicate" in w)
     result["dense_chars_threshold"] = dense_chars
@@ -604,6 +656,15 @@ def print_human(r: dict) -> None:
           f"page-like text; {len(r.get('auto_page_number_slides', []))} slide(s) with an auto field")
     for item in r.get("manual_page_numbers", [])[:15]:
         print(f"    slide {item['slide']}: {item['labels']}")
+    print(f"source notes: {len(r.get('source_note_suspects', []))} suspect(s) — "
+          "visible source/口径 footnotes should be removed")
+    for item in r.get("source_note_suspects", [])[:15]:
+        print(f"    slide {item['slide']}: {item['text'][:80]!r}")
+    print(f"bottom gap: {len(r.get('bottom_whitespace_slides', []))} slide(s) over "
+          f"{r.get('bottom_gap_threshold_in', 0):g}in")
+    for item in r.get("bottom_whitespace_slides", [])[:15]:
+        print(f"    slide {item['slide']}: gap {item['gap_in']}in after body bottom "
+              f"{item['last_body_bottom_in']}in")
     print(f"colors    : {r.get('font_colors')}")
     print(f"out-of-bounds shapes: {len(r.get('out_of_bounds_shapes', []))}")
     for o in r.get("out_of_bounds_shapes", [])[:20]:
@@ -645,6 +706,9 @@ def main() -> int:
     ap.add_argument("--dense-coverage", type=float, default=DEFAULT_DENSE_COVERAGE,
                     help="text-box coverage ratio (0-1) that triggers a text-density warning "
                          f"(default {DEFAULT_DENSE_COVERAGE})")
+    ap.add_argument("--bottom-gap", type=float, default=DEFAULT_BOTTOM_GAP_IN,
+                    help="flag content slides whose last text block leaves more than this many "
+                         f"inches before the footer area (default {DEFAULT_BOTTOM_GAP_IN}; 0 disables)")
     ap.add_argument("--expect-notes", action="store_true",
                     help="turn empty notes into an error (requires --strict to exit non-zero)")
     ap.add_argument("--expect-slides", type=int, default=None,
@@ -654,9 +718,12 @@ def main() -> int:
         ap.error("--min-font must be non-negative")
     if not 0 <= args.dense_coverage <= 1:
         ap.error("--dense-coverage must be between 0 and 1")
+    if args.bottom_gap < 0:
+        ap.error("--bottom-gap must be non-negative")
 
     r = audit(args.pptx, min_font_pt=args.min_font,
-              dense_chars=args.dense_chars, dense_coverage=args.dense_coverage)
+              dense_chars=args.dense_chars, dense_coverage=args.dense_coverage,
+              bottom_gap_in=args.bottom_gap)
     if args.expect_notes and r.get("notes_count") != r.get("slide_count"):
         r.setdefault("errors", []).append("some slides lack notes (--expect-notes)")
     if args.expect_slides is not None and r.get("slide_count") != args.expect_slides:

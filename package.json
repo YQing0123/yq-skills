@@ -1,6 +1,6 @@
 {
   "name": "yq-skills",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "YQ 系列 Agent Skills：yq-prd-pro（PRD 评审与文档结构）与 yq-ppt-pro（证据驱动的原生 PPT 生产流），带版本检测与安全更新 CLI。",
   "type": "module",
   "bin": {
@@ -52,6 +52,6 @@
   },
   "yqSkills": {
     "yq-prd-pro": "1.0.6",
-    "yq-ppt-pro": "1.4.1"
+    "yq-ppt-pro": "1.7.0"
   }
 }

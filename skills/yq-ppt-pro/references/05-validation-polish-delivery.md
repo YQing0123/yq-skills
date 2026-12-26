@@ -7,33 +7,23 @@
 
 ## 1. 渲染管线
 
-### 1.1 LibreOffice → PDF → PNG（只做预览）
+### 1.1 跨平台检测 → LibreOffice → PDF → PNG（只做预览）
+
+不要自己写死 `/Applications/LibreOffice.app/...`、`sips` 或 Windows 路径；统一用随 skill 分发的脚本，自动适配 macOS / Windows / Linux：
 
 ```bash
-SOFFICE="/Applications/LibreOffice.app/Contents/MacOS/soffice"
-mkdir -p build/renders/png
-"$SOFFICE" --headless -env:UserInstallation=file:///tmp/lo_profile_yq \
-  --convert-to pdf --outdir build/renders build/work.pptx
-# 输出文件名为 build/renders/work.pdf
-
-python3 - <<'PY'
-import pypdf
-r = pypdf.PdfReader("build/renders/work.pdf")
-print("PDF pages", len(r.pages))
-for i, pg in enumerate(r.pages, 1):
-    w = pypdf.PdfWriter(); w.add_page(pg)
-    w.write(f"build/renders/pages-{i:02d}.pdf")
-PY
-for f in build/renders/pages-*.pdf; do
-  n=$(basename "$f" .pdf)
-  sips -s format png -Z 1600 "$f" --out "build/renders/png/${n#pages-}.png" >/dev/null
-done
+mkdir -p build/qa build/renders
+python scripts/detect_ppt_env.py --json > build/qa/env.json   # 交付前可加 --strict
+python scripts/render_deck.py build/work.pptx --out build/renders --json
+# 只重渲染受影响页（例如第 3、5–7 页）：
+python scripts/render_deck.py build/work.pptx --out build/renders --slides 3,5-7 --json
 ```
 
-- macOS 无 pdftoppm 时 `sips` 可用；不要把 PDF 交付（除非用户要）。
-- 渲染前删掉旧输出/用独立 profile；避免 LibreOffice 的“已存在打开文档/文件锁”导致读到旧图。若 soffice 报用户配置错，换一个临时 profile 重试，别直接断定失败。
+- `detect_ppt_env.py` 检测系统、Python 包、可用中/西文字体、LibreOffice、PDF 光栅器；`fonts.recommended.cjk`/`latin` 是本机可用建议，**最终字体必须写进 `outline/outline.json` 的 `design_tokens.fonts` 并通过合同校验**。`--strict` 在缺 LibreOffice/光栅器时返回非零；`--soffice` 可手动指定路径。
+- `render_deck.py` 自动找 LibreOffice，用独立临时 profile 转 PDF，再用 PyMuPDF 或 Poppler（`pdftoppm`/`pdftocairo`）出 `slide-01.png…` 与 `contact-sheet.png`，并写 `render-report.json`；`--slides` 支持 `1,3-5`，`--dpi` 默认 130，`--soffice`/`--timeout` 可覆盖。macOS/Windows/Linux 走同一命令；**当前版本在 macOS 实测，Windows/Linux 需在实际机器回归一次**。
+- 渲染前清旧输出或用新 `--out`；不要复用旧 render。若 LibreOffice 启动慢/用户配置错，脚本已有独立 profile 与超时；仍失败时报告缺什么，不要跳过渲染交付。
 - **隐藏页不会被 LibreOffice 导出**：请单独核对“源 PPTX 总数 vs PDF 页数 vs 可见页数”三者关系；把隐藏页保留在 PPTX，不要求它出现在预览 PDF。
-- 用 PIL 拼 4×3 缩略总览用于扫全篇节奏；**逐页大图**（1600×900 或 1200×675）用于读字、查溢出。
+- 逐页看 `slide-*.png` 大图并看 `contact-sheet.png` 扫全篇节奏；不要把 PDF 交付（除非用户要）。
 - 如果用户只给成品 PDF/截图/图片：无需转 PDF，直接看；只交付要求格式。
 
 ### 1.2 保存渲染 QA 记录
@@ -44,7 +34,7 @@ done
 迭代：v3
 文件：build/work.pptx (sha256:...，大小)
 源页数/隐藏/可见/PDF页数：26/2/24/24
-字体家族：Microsoft YaHei
+字体家族：<design_tokens.fonts.cjk> / <design_tokens.fonts.latin>（来自 detect_ppt_env.py 或模板体检）
 字号分布：{11:..., 12:..., 14:..., 28:..., 40:..., ...}；最小显式字号：11pt；<11pt：0
 发现：
 FIXED-01 P05 泳道第一个节点拆成两行；无溢出
@@ -60,10 +50,16 @@ OPEN-02 ...
 - [ ] 每页标题是否还与内容一致（粘页、删页、换章节后尤其容易错）。
 - [ ] 数字口径、单位、时点、对比对象；同一个图/表中是否混时点。
 - [ ] 是否出现“初验→终验”“适配→认证”“方案→上线”式越级；与 `research/redlines.md` 对照。
-- [ ] 正文有没有“证据/口径/来源：某报告/某编号/代码提交/接口数”等自证或技术清单（除非技术评审场合/附录）。
+- [ ] **收证不上屏**：正文/脚注/小字注/页脚不得出现「来源：」「口径：」「统计口径：」「数据来源：」或“周报去重49期/经统计”等收证话术。素材本身是描述对象时，只在行文里写正式名称（《××制度》《××表》），不挂“来源：”；必要限定改业务短句。证据留 `research/` 与 notes 备答。机扫 `source_note_suspects` 后逐条人工判断。
+- [ ] **目录必须像目录**：章节编号 + 篇名 + 页码范围索引；不是内容卡片页。目录每一章/子章都有对应的篇章页/转场页，正文没有目录外章节。
 - [ ] 重复句/重复标题/模板占位文字（`XXXX`、`PPT模版`、`单击此处`）是否清干净。
 - [ ] 术语一致性：同一产品用同一个名字；一页内不要同时出现三个版本的同义简称。
 - [ ] **读者视角通读**：只读目录与逐页标题，能否组成“问题→路线→结论”；逐页写一句“读者此刻的疑问 / 这页回答了什么”，没有独立任务的页合并、下沉备用或删掉；同一数字、结论、问题不在多页逐字重复。方法见 `09-reader-review-and-visual-preflight.md`。
+- [ ] **输出「叙事闭环对账表」**（写进 `latest-report.md` 或 `narrative-map.md`）：目录项→篇章页→正文页区间→结果；逐页：所属篇章/页标题/回答的疑问/上承/下启。发现「前有后无、前无后补、有扉无文、有文无扉、两页标题同义」必须改完再复查。只写“已检查”不算通过。方法见 `09` §5.2。
+
+### 2.1 改完结构后的联动必查
+
+增/删/并/移/改标题后，先保留旧 `outline.json` 快照并跑 `python scripts/outline_contract.py diff old.json outline/outline.json --json`，按返回的受影响页/影响类型（目录、篇章页、标题、眉题、页码、承接、notes、引用）逐项处理；再按序复扫：**目录 → 篇章页/转场页 → 页码字段 → 章节眉题 → 逐页标题 → 正文中的“见第X页/第X–Y页”→ 图表/图例 → notes → 隐藏页/附录 → 总页数**。同时把正文里所有可跳转引用（如“见第 N 页”）用脚本列出并按最终页序逐条核对，不能只按记忆改。旧页 ID 保持稳定（不要靠重编号掩盖影响）；修改后重算 hash、更新 `outline.json` 并重新确认。
 
 ## 3. 第二轮：版式逐页 checklist
 
@@ -76,7 +72,7 @@ OPEN-02 ...
 - **流程/箭头**：箭头贴框但不过线；图例解释状态；虚实线对比够。
 - **颜色**：语义色统一（绿=已具备/完成；橙=待补/在研）；浅底上的白字低对比必须改（用蓝字/深字/深底）。
 - **字号**：所有可见文字（正文、表格、图例、图表标签、脚注、页眉页脚）显式字号 ≥11pt；同层级同字号；同页卡片标题不能有的 20 有的 16；正文/标题/小注形成清楚层级，不靠缩小字号塞内容。
-- **留白与密度**：安全边距、卡片内边距、行距一致；一页拥挤、边距消失或全文一种字号时，先删句/并句/拆页/重排，不靠压字号。
+- **留白与密度**：安全边距、卡片内边距、行距一致；一页拥挤、边距消失或全文一种字号时，先删句/并句/拆页/重排，不靠压字号。**内容页底部连续空带 >1.0in、卡片内半空、上重下轻/一字不见底 → 判大留白缺陷，必须处理**：先放大现有内容/拉开垂直节奏，再用相关图例、图标、小结构、数据元素等有效内容填实；禁止用重复口号、无关装饰、脚注填空。详见 `09` §6.6，机扫看 `bottom_whitespace_slides`。
 - **对比**：小号灰字在白/浅蓝底可读；正常文字对比度建议 ≥4.5:1，大字/大字数字 ≥3:1；低对比必须改字色、底色或字重。
 - **图示**：节点轴、箭头、分组、标签是否仍服务当前结论；同图可解则只改字，节点/层级/关系表达变了就重排整图，不要用旧图硬塞新内容。
 - **页码**：改页序/删页/插页后，自动 slide number field 会随页更新；无法自动或用户不要时，全篇取消页码，不留手写 `xx/yy`。
@@ -185,7 +181,9 @@ def replace_in_slide(slide, old, new):
 
 ### 6.1 交付前最后 10 分钟
 
-- `python scripts/pptx_audit.py <final.pptx> --min-font 11 --strict-warnings --expect-notes --expect-slides N` （检查 zip 可解/页数/隐藏/notes/字号底线与层级/留白密度/对比/手写页码/越界/重复文本）
+- 先跑 `python scripts/verify_outline_build.py <final.pptx> outline/outline.json --out build/qa/build-verify.json --require-accessibility --json`：对账稳定页 ID/页数/标题/必含数字与标签/notes、shape 名是否在成品里、reading_order 是否匹配实际形状顺序、alt text 是否存在；`ok=true` 才继续。
+- 再跑 `python scripts/pptx_audit.py <final.pptx> --min-font 11 --strict-warnings --expect-notes --expect-slides N` （检查 zip 可解/页数/隐藏/notes/字号底线与层级/留白密度/对比/手写页码/越界/重复文本/**来源脚注疑似**/**底部留白**）。它**对继承字号、图片/渐变/半透明底对比度有盲区**，其 PASS 不等于全通过；`source_note_suspects` / `bottom_whitespace_slides` 逐条复核，渲染大图是最终判据。目录-篇章-标题闭环另做人工对账表。
+- 交付前再次确认：可见页无「来源/口径」脚注；目录像目录、每章有篇章页且对得上正文；已产出叙事闭环对账表；大留白页逐页修过并复渲染。
 - 打开（或重读）最终文件：`Presentation(final)` 页数=预期；notes 数=每页有内容（26/26）。
 - 对比修改前备份：`md5`/`sha256` 记录；原始不改。
 - 全量渲染 final 一次：总览 + 关键大图；不要只测了局部页。

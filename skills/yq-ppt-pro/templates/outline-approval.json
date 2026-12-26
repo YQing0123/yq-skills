@@ -1,0 +1,12 @@
+{
+  "_howto": "仅在用户明确确认或明确授权直接生成后创建 outline/approval.json。不要把沉默、跳过或未回答写成 confirmed（只有用户明确说‘你定/按默认/直接做’才可记为明确授权）。确认流程：① 把最终 full-outline.md 给用户；② 收到明确确认后，把大纲头部状态更新为已确认+日期（不要把 hash 写回 md）；③ 此后不要再改 full-outline.md；④ 用 outline_contract.py hash 重新计算当前文件的 SHA-256 填入本回执；⑤ 生成前运行 outline_contract.py validate --approval ... --require-approved。任何后续改动都会使 hash 失配，必须重新确认。",
+  "schema_version": 1,
+  "outline_path": "outline/full-outline.md",
+  "outline_version": "v1.0",
+  "outline_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+  "status": "confirmed",
+  "confirmed_by": "user",
+  "confirmed_at": "2026-01-01T00:00:00+08:00",
+  "evidence": "{{逐字摘录用户的明确确认或直接授权原话；不要写模型自己的推断}}",
+  "authorized_scope": "仅限此 sha256 对应的 full-outline.md 内容；细部版式按大纲的视觉 token 与 tokens 执行。"
+}
